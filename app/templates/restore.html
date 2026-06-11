@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}恢复配置 - 任务调度看板{% endblock %}
+{% block content %}
+<h1>恢复配置</h1>
+
+<div class="card">
+    <form method="POST" enctype="multipart/form-data">
+        <div class="form-group">
+            <label>选择备份文件 (JSON格式)</label>
+            <input type="file" name="file" accept=".json,application/json" required>
+        </div>
+        <div class="form-group">
+            <label>恢复模式</label>
+            <div class="checkbox-group" style="margin-top: 0.5rem;">
+                <input type="radio" name="mode" value="replace" id="mode_replace" checked>
+                <label for="mode_replace" style="margin: 0 1rem 0 0.3rem;">替换模式（清除所有现有数据）</label>
+            </div>
+            <div class="checkbox-group" style="margin-top: 0.5rem;">
+                <input type="radio" name="mode" value="merge" id="mode_merge">
+                <label for="mode_merge" style="margin: 0 0 0 0.3rem;">合并模式（保留现有数据，新增备份中的任务）</label>
+            </div>
+        </div>
+        <div style="margin-top: 1rem;">
+            <button type="submit" class="btn btn-primary" onclick="return confirm('确定要恢复配置吗？替换模式会删除所有现有数据！')">开始恢复</button>
+            <a href="{{ url_for('web.index') }}" class="btn btn-secondary">取消</a>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <h2>使用说明</h2>
+    <ul style="line-height: 1.8; color: #555; padding-left: 1.5rem;">
+        <li><strong>备份文件来源：</strong>从"备份配置"页面导出的 JSON 文件</li>
+        <li><strong>替换模式：</strong>删除所有现有的任务、执行历史和环境变量，完全替换为备份中的数据</li>
+        <li><strong>合并模式：</strong>保留现有数据，将备份中的任务和环境变量追加到当前系统中。环境变量如果已存在则更新其值</li>
+        <li><strong>注意：</strong>恢复完成后调度器会自动重启以加载新配置</li>
+    </ul>
+</div>
+{% endblock %}

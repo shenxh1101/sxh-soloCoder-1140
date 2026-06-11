@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+{% block title %}任务列表 - 任务调度看板{% endblock %}
+{% block content %}
+<h1>任务管理</h1>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-value">{{ status.total_tasks }}</div>
+        <div class="stat-label">总任务数</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value" style="color: #388e3c;">{{ status.active_tasks }}</div>
+        <div class="stat-label">活跃任务</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value" style="color: #f57c00;">{{ status.paused_tasks }}</div>
+        <div class="stat-label">已暂停</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value" style="color: #7b1fa2;">{{ status.scheduled_jobs }}</div>
+        <div class="stat-label">调度中任务</div>
+    </div>
+</div>
+
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <h2 style="margin: 0;">任务列表</h2>
+        <a href="{{ url_for('web.task_new') }}" class="btn btn-primary">+ 新建任务</a>
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>名称</th>
+                <th>类型</th>
+                <th>触发器</th>
+                <th>状态</th>
+                <th>重试</th>
+                <th>依赖</th>
+                <th>最近执行</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for task in tasks %}
+            <tr>
+                <td>{{ task.id }}</td>
+                <td>
+                    <strong>{{ task.name }}</strong>
+                    {% if task.description %}
+                    <div style="font-size: 12px; color: #888; margin-top: 2px;">{{ task.description[:80] }}{% if task.description|length > 80 %}...{% endif %}</div>
+                    {% endif %}
+                </td>
+                <td>
+                    <span class="badge {% if task.task_type == 'python_expression' %}badge-info{% else %}badge-warning{% endif %}">
+                        {% if task.task_type == 'python_expression' %}Python{% else %}命令行{% endif %}
+                    </span>
+                </td>
+                <td>
+                    {% if task.trigger_type == 'cron' %}
+                        <span class="badge badge-info">Cron</span>
+                        <div style="font-size: 12px; font-family: monospace; margin-top: 2px;">{{ task.cron_expression or '-' }}</div>
+                    {% elif task.trigger_type == 'interval' %}
+                        <span class="badge badge-warning">间隔</span>
+                        <div style="font-size: 12px; margin-top: 2px;">{{ task.interval_seconds }}秒</div>
+                    {% else %}
+                        <span class="badge badge-secondary">手动</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if not task.is_active %}
+                        <span class="badge badge-secondary">未启用</span>
+                    {% elif task.is_paused %}
+                        <span class="badge badge-warning">已暂停</span>
+                    {% else %}
+                        <span class="badge badge-success">运行中</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if task.max_retries > 0 %}
+                        <span class="badge badge-info">{{ task.max_retries }}次 / {{ task.retry_delay }}s</span>
+                    {% else %}
+                        <span class="badge badge-secondary">无</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% set deps = task.get_dependencies() %}
+                    {% if deps %}
+                        <span class="badge badge-warning">{{ deps|length }}个</span>
+                    {% else %}
+                        <span class="badge badge-secondary">无</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% set latest = task.executions.first() %}
+                    {% if latest %}
+                        <span class="badge status-{{ latest.status }}">{{ latest.status }}</span>
+                        <div style="font-size: 11px; color: #888; margin-top: 2px;">
+                            {{ latest.start_time.strftime('%m-%d %H:%M') if latest.start_time else '-' }}
+                        </div>
+                    {% else %}
+                        <span style="color: #aaa; font-size: 12px;">从未执行</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <div class="actions">
+                        <form method="POST" action="{{ url_for('web.task_run', task_id=task.id) }}" style="display: inline;">
+                            <button type="submit" class="btn btn-success btn-sm" title="立即执行">▶ 运行</button>
+                        </form>
+                        {% if task.is_paused %}
+                        <form method="POST" action="{{ url_for('web.task_resume', task_id=task.id) }}" style="display: inline;">
+                            <button type="submit" class="btn btn-warning btn-sm" title="恢复">▶ 恢复</button>
+                        </form>
+                        {% else %}
+                        <form method="POST" action="{{ url_for('web.task_pause', task_id=task.id) }}" style="display: inline;">
+                            <button type="submit" class="btn btn-secondary btn-sm" title="暂停">⏸ 暂停</button>
+                        </form>
+                        {% endif %}
+                        <a href="{{ url_for('web.task_edit', task_id=task.id) }}" class="btn btn-primary btn-sm">编辑</a>
+                        <a href="{{ url_for('web.executions', task_id=task.id) }}" class="btn btn-secondary btn-sm">历史</a>
+                        <form method="POST" action="{{ url_for('web.task_delete', task_id=task.id) }}" style="display: inline;" onsubmit="return confirm('确定要删除这个任务吗？相关执行历史也会被删除。');">
+                            <button type="submit" class="btn btn-danger btn-sm">删除</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="9" style="text-align: center; padding: 2rem; color: #999;">
+                    暂无任务，点击右上角"新建任务"创建第一个任务
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

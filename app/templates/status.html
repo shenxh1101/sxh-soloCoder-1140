@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block title %}系统状态 - 任务调度看板{% endblock %}
+{% block content %}
+<h1>系统状态</h1>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-value" style="color: {% if status.scheduler_running %}#388e3c{% else %}#d32f2f{% endif %};">
+            {{ '运行中' if status.scheduler_running else '已停止' }}
+        </div>
+        <div class="stat-label">调度器状态</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value" style="color: #7b1fa2;">{{ status.scheduled_jobs }}</div>
+        <div class="stat-label">调度中的任务</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ status.total_tasks }}</div>
+        <div class="stat-label">总任务数</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value" style="color: #388e3c;">{{ status.active_tasks }}</div>
+        <div class="stat-label">活跃任务</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value" style="color: #f57c00;">{{ status.paused_tasks }}</div>
+        <div class="stat-label">已暂停任务</div>
+    </div>
+</div>
+
+<div class="card">
+    <h2>调度中的任务 (下一次执行时间)</h2>
+    {% if status.jobs %}
+    <table>
+        <thead>
+            <tr>
+                <th>Job ID</th>
+                <th>下一次执行时间</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for job in status.jobs %}
+            <tr>
+                <td>{{ job.id }}</td>
+                <td>{{ job.next_run_time or '未安排' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="color: #999; padding: 1rem;">当前没有调度中的任务</p>
+    {% endif %}
+</div>
+
+<div class="card">
+    <h2>REST API 接口说明</h2>
+    <div class="code-block" style="font-size: 13px;">
+# 任务管理
+GET    /api/tasks              # 获取所有任务
+POST   /api/tasks              # 创建任务
+GET    /api/tasks/<id>         # 获取单个任务
+PUT    /api/tasks/<id>         # 更新任务
+DELETE /api/tasks/<id>         # 删除任务
+POST   /api/tasks/<id>/run     # 立即执行任务
+POST   /api/tasks/<id>/pause   # 暂停任务
+POST   /api/tasks/<id>/resume  # 恢复任务
+
+# 执行历史
+GET    /api/executions                  # 获取执行记录 (支持 task_id, limit 参数)
+GET    /api/tasks/<id>/executions       # 获取指定任务的执行记录
+GET    /api/executions/<id>             # 获取单条执行记录详情
+
+# 环境变量
+GET    /api/env                # 获取所有环境变量
+POST   /api/env                # 创建环境变量
+PUT    /api/env/<id>           # 更新环境变量
+DELETE /api/env/<id>           # 删除环境变量
+
+# 系统
+GET    /api/status             # 获取调度器状态
+
+# 请求示例 (创建任务)
+POST /api/tasks
+Content-Type: application/json
+
+{
+  "name": "示例任务",
+  "description": "每5分钟执行一次",
+  "task_type": "python_expression",
+  "content": "print('Hello World')",
+  "trigger_type": "interval",
+  "interval_seconds": 300,
+  "max_retries": 2,
+  "retry_delay": 60
+}
+    </div>
+</div>
+{% endblock %}

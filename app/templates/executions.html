@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% block title %}执行历史 - 任务调度看板{% endblock %}
+{% block content %}
+<h1>执行历史</h1>
+
+<div class="card">
+    <form method="GET" style="margin-bottom: 1rem;">
+        <div class="col-2">
+            <div class="form-group">
+                <label>筛选任务</label>
+                <select name="task_id" onchange="this.form.submit()">
+                    <option value="">全部任务</option>
+                    {% for t in tasks %}
+                    <option value="{{ t.id }}" {% if current_task_id == t.id %}selected{% endif %}>
+                        #{{ t.id }} - {{ t.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+    </form>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>任务</th>
+                <th>状态</th>
+                <th>触发方式</th>
+                <th>重试</th>
+                <th>开始时间</th>
+                <th>结束时间</th>
+                <th>耗时</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for exec in executions %}
+            <tr>
+                <td>{{ exec.id }}</td>
+                <td>
+                    <a href="{{ url_for('web.executions', task_id=exec.task_id) }}">
+                        #{{ exec.task_id }} {{ exec.task.name }}
+                    </a>
+                </td>
+                <td>
+                    <span class="badge status-{{ exec.status }}">{{ exec.status }}</span>
+                </td>
+                <td>
+                    <span class="badge badge-info">{{ exec.triggered_by }}</span>
+                </td>
+                <td>
+                    {% if exec.retry_count > 0 %}
+                        <span class="badge badge-warning">{{ exec.retry_count }}次</span>
+                    {% else %}
+                        <span class="badge badge-secondary">-</span>
+                    {% endif %}
+                </td>
+                <td>{{ exec.start_time.strftime('%Y-%m-%d %H:%M:%S') if exec.start_time else '-' }}</td>
+                <td>{{ exec.end_time.strftime('%Y-%m-%d %H:%M:%S') if exec.end_time else '-' }}</td>
+                <td>
+                    {% if exec.end_time and exec.start_time %}
+                        {{ '%.2f'|format((exec.end_time - exec.start_time).total_seconds()) }}s
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+                <td>
+                    <a href="{{ url_for('web.execution_detail', exec_id=exec.id) }}" class="btn btn-primary btn-sm">查看详情</a>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="9" style="text-align: center; padding: 2rem; color: #999;">
+                    暂无执行记录
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% if pagination.pages > 1 %}
+    <div class="pagination">
+        {% if pagination.has_prev %}
+            <a href="{{ url_for('web.executions', page=pagination.prev_num, task_id=current_task_id or '') }}">&laquo; 上一页</a>
+        {% endif %}
+        {% for p in pagination.iter_pages(left_edge=2, right_edge=2, left_current=2, right_current=2) %}
+            {% if p %}
+                <a href="{{ url_for('web.executions', page=p, task_id=current_task_id or '') }}" class="{% if p == pagination.page %}active{% endif %}">{{ p }}</a>
+            {% else %}
+                <span>...</span>
+            {% endif %}
+        {% endfor %}
+        {% if pagination.has_next %}
+            <a href="{{ url_for('web.executions', page=pagination.next_num, task_id=current_task_id or '') }}">下一页 &raquo;</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block title %}执行详情 #{{ execution.id }} - 任务调度看板{% endblock %}
+{% block content %}
+<h1>执行详情 #{{ execution.id }}</h1>
+
+<div class="card">
+    <div class="row">
+        <div>
+            <h2>基本信息</h2>
+            <table style="max-width: 600px;">
+                <tr>
+                    <th style="width: 150px;">任务</th>
+                    <td><a href="{{ url_for('web.task_edit', task_id=execution.task_id) }}">#{{ execution.task_id }} {{ execution.task.name }}</a></td>
+                </tr>
+                <tr>
+                    <th>状态</th>
+                    <td><span class="badge status-{{ execution.status }}">{{ execution.status }}</span></td>
+                </tr>
+                <tr>
+                    <th>触发方式</th>
+                    <td><span class="badge badge-info">{{ execution.triggered_by }}</span></td>
+                </tr>
+                <tr>
+                    <th>重试次数</th>
+                    <td>{{ execution.retry_count }}</td>
+                </tr>
+                <tr>
+                    <th>开始时间</th>
+                    <td>{{ execution.start_time.strftime('%Y-%m-%d %H:%M:%S') if execution.start_time else '-' }}</td>
+                </tr>
+                <tr>
+                    <th>结束时间</th>
+                    <td>{{ execution.end_time.strftime('%Y-%m-%d %H:%M:%S') if execution.end_time else '-' }}</td>
+                </tr>
+                <tr>
+                    <th>耗时</th>
+                    <td>
+                        {% if execution.end_time and execution.start_time %}
+                            {{ '%.3f'|format((execution.end_time - execution.start_time).total_seconds()) }} 秒
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% if execution.error_message %}
+<div class="card">
+    <h2 style="color: #d32f2f;">错误信息</h2>
+    <div class="code-block" style="background: #ffebee; color: #b71c1c;">{{ execution.error_message }}</div>
+</div>
+{% endif %}
+
+<div class="card">
+    <h2>输出日志</h2>
+    {% if execution.output %}
+        <div class="code-block">{{ execution.output }}</div>
+    {% else %}
+        <p style="color: #999;">无输出</p>
+    {% endif %}
+</div>
+
+<div style="margin-top: 1rem;">
+    <a href="{{ url_for('web.executions', task_id=execution.task_id) }}" class="btn btn-secondary">返回该任务历史</a>
+    <a href="{{ url_for('web.executions') }}" class="btn btn-secondary">返回全部历史</a>
+</div>
+{% endblock %}
